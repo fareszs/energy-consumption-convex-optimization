@@ -1,0 +1,54 @@
+. Energy Consumption Optimization:
+Objective:
+	Analyse and optimize energy consumption for a household or a small building. Formulate an
+optimization problem that minimizes electricity cost under specific constraints, check the convexity
+of the model, modify it to make it non-convex, and finally restore convexity.
+
+Tasks:
+1. Set Up the Energy Model (Optimization):
+• Use a simple real dataset containing hourly or daily electricity consumption.
+• Define an objective function such as:
+o Minimize total electricity cost:
+Cost = ∑𝑝𝑡 ⋅ 𝑥𝑡
+where 𝑝𝑡is the electricity price and 𝑥𝑡is the consumption.
+• Add constraints such as:
+o Maximum load per hour.
+o Minimum required consumption for essential devices.
+o Total daily consumption limit.
+• Formulate and solve the optimization problem using CVXPY.
+
+2. Determine Convexity:
+
+• Justify whether the objective function and constraints are convex.
+1. If convex → provide mathematical reasoning.
+2. If not convex → explain why the function violates convexity.
+
+3. Modify the Model (Non-Convexity):
+
+Introduce modifications to intentionally make the model non-convex, for example:
+• Add a non-linear efficiency term, such as 𝑥𝑡2.
+• Use non-linear pricing, e.g. 𝑝𝑡 ⋅ √𝑥𝑡.
+• Add device operation interactions that make the cost function non-convex.
+These changes demonstrate how real-world systems can introduce non-convex behavior.
+
+4. Restore Convexity:
+
+Modify the model again to return it to a convex form by:
+• Removing the non-linear terms.
+• Replacing the non-linear component with a piecewise linear approximation.
+• Simplifying the constraints to satisfy CVXPY’s DCP rules.
+
+5. Visualization:
+
+Use Matplotlib or Seaborn to visualize:
+1. The relationship between consumption and cost (Original Convex Model).
+2. The model after introducing non-convex components (Non-Convex).
+3. The restored convex version (Recovered Convexity).
+Graphs may include:
+• Cost vs. consumption, Hourly load profiles, Price and consumption trends, … .9
+Outcomes:
+• A full Python implementation of the energy optimization problem.
+• A report or presentation including:
+o Description of the objective function and constraints.
+o Convexity analysis and mathematical justification.
+o Visualizations comparing the three cases
