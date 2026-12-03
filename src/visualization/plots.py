@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+plt.style.use("dark_background")
 
 sns.set_theme(style="whitegrid")
 
