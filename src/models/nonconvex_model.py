@@ -9,9 +9,6 @@ if str(Path(__file__).resolve().parents[2]) not in sys.path:
 
 from src.models.mathematical_model import (RESULTS_DIR, EnergyModelData, build_results_df, check_feasibility, load_model_data)
 
-# Non-convexity parameters:
-# - alpha > 0 introduces a concave quadratic efficiency term (-alpha * x_t^2)
-# - beta > 0 introduces bilinear device interaction across consecutive hours (beta * x_t * x_{t+1})
 NONCONVEX_ALPHA = 0.25
 NONCONVEX_BETA = 0.08
 
