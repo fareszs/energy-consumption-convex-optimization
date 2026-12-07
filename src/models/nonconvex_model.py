@@ -12,21 +12,22 @@ from src.models.mathematical_model import (RESULTS_DIR, EnergyModelData, build_r
 NONCONVEX_ALPHA = 0.25
 NONCONVEX_BETA = 0.08
 
-# calculate the cost contribution associated with each hour
+# this function calculates the objective function of every hour
 def nonconvex_hourly_terms(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA) -> np.ndarray:
     x_safe = np.maximum(x, 1e-12)
     interaction = np.zeros_like(x_safe)
     interaction[:-1] = beta * x_safe[:-1] * x_safe[1:]
     return prices * np.sqrt(x_safe) - alpha * (x_safe**2) + interaction
 
-# evaluate the non-convex objective: sum(p_t * sqrt(x_t) - alpha * x_t^2) + beta * sum(x_t * x_(t+1))
+# calculating total objective function for all hours (its goal is to minimize that number)
 def nonconvex_objective(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA):
     return float(nonconvex_hourly_terms(x, prices, alpha=alpha, beta=beta).sum())
 
-# exact analytical gradient of the non-convex objective for fast SLSQP convergence
+# calculating the gradient
 def nonconvex_gradient(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA) -> np.ndarray:
     x_safe = np.maximum(x, 1e-12)
     grad = 0.5 * prices / np.sqrt(x_safe) - 2.0 * alpha * x_safe
+    # f(x) = beta(x_1 * x_2 + x_2 * x_3 + x_3 * x_4)
     grad[:-1] += beta * x_safe[1:]
     grad[1:] += beta * x_safe[:-1]
     return grad
