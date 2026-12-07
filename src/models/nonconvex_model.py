@@ -1,5 +1,3 @@
-"""Non-convex energy optimization model with nonlinear pricing and inter-hour coupling."""
-
 from pathlib import Path
 import sys
 import cvxpy as cp
@@ -9,13 +7,7 @@ from scipy.optimize import minimize
 if str(Path(__file__).resolve().parents[2]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from src.models.mathematical_model import (
-    RESULTS_DIR,
-    EnergyModelData,
-    build_results_df,
-    check_feasibility,
-    load_model_data,
-)
+from src.models.mathematical_model import (RESULTS_DIR, EnergyModelData, build_results_df, check_feasibility, load_model_data)
 
 # Non-convexity parameters:
 # - alpha > 0 introduces a concave quadratic efficiency term (-alpha * x_t^2)
@@ -23,37 +15,19 @@ from src.models.mathematical_model import (
 NONCONVEX_ALPHA = 0.25
 NONCONVEX_BETA = 0.08
 
-
-def nonconvex_hourly_terms(
-    x: np.ndarray,
-    prices: np.ndarray,
-    alpha: float = NONCONVEX_ALPHA,
-    beta: float = NONCONVEX_BETA,
-) -> np.ndarray:
-    """Compute per-hour non-convex cost contributions for reporting and plotting."""
+# calculate the cost contribution associated with each hour
+def nonconvex_hourly_terms(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA) -> np.ndarray:
     x_safe = np.maximum(x, 1e-12)
     interaction = np.zeros_like(x_safe)
     interaction[:-1] = beta * x_safe[:-1] * x_safe[1:]
     return prices * np.sqrt(x_safe) - alpha * (x_safe**2) + interaction
 
-
-def nonconvex_objective(
-    x: np.ndarray,
-    prices: np.ndarray,
-    alpha: float = NONCONVEX_ALPHA,
-    beta: float = NONCONVEX_BETA,
-) -> float:
-    """Evaluate the non-convex objective: sum(p_t * sqrt(x_t) - alpha*x_t^2) + beta*sum(x_t*x_{t+1})."""
+# evaluate the non-convex objective: sum(p_t * sqrt(x_t) - alpha * x_t^2) + beta * sum(x_t * x_(t+1))
+def nonconvex_objective(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA):
     return float(nonconvex_hourly_terms(x, prices, alpha=alpha, beta=beta).sum())
 
-
-def nonconvex_gradient(
-    x: np.ndarray,
-    prices: np.ndarray,
-    alpha: float = NONCONVEX_ALPHA,
-    beta: float = NONCONVEX_BETA,
-) -> np.ndarray:
-    """Exact analytical gradient of the non-convex objective for fast SLSQP convergence."""
+# exact analytical gradient of the non-convex objective for fast SLSQP convergence
+def nonconvex_gradient(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA) -> np.ndarray:
     x_safe = np.maximum(x, 1e-12)
     grad = 0.5 * prices / np.sqrt(x_safe) - 2.0 * alpha * x_safe
     grad[:-1] += beta * x_safe[1:]
@@ -61,13 +35,7 @@ def nonconvex_gradient(
     return grad
 
 
-def _project_to_feasible_start(
-    x_init: np.ndarray,
-    p_min: np.ndarray,
-    p_max: float,
-    e_total: float,
-) -> np.ndarray:
-    """Clip and rescale excess capacity so an initial guess satisfies box and sum constraints."""
+def _project_to_feasible_start(x_init: np.ndarray, p_min: np.ndarray, p_max: float, e_total: float) -> np.ndarray:
     x = np.clip(x_init, p_min, p_max)
     # Iteratively adjust slack to match e_total within bounds
     for _ in range(20):
@@ -89,11 +57,7 @@ def _project_to_feasible_start(
     return x
 
 
-def demonstrate_dcp_rejection(
-    data: EnergyModelData,
-    alpha: float = NONCONVEX_ALPHA,
-    beta: float = NONCONVEX_BETA,
-) -> dict[str, str | bool]:
+def demonstrate_dcp_rejection(data: EnergyModelData, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA) -> dict[str, str | bool]:
     """Attempt CVXPY formulation and report Disciplined Convex Programming (DCP) rejection."""
     n = len(data.hours)
     x = cp.Variable(n)
@@ -115,14 +79,8 @@ def demonstrate_dcp_rejection(
     return {"cvxpy_installed": True, "is_dcp": is_dcp, "reason": reason}
 
 
-def solve_nonconvex_model(
-    data: EnergyModelData | None = None,
-    alpha: float = NONCONVEX_ALPHA,
-    beta: float = NONCONVEX_BETA,
-    n_restarts: int = 8,
-    seed: int = 42,
-    save_results: bool = True,
-) -> dict:
+def solve_nonconvex_model(data: EnergyModelData | None = None, alpha: float = NONCONVEX_ALPHA,
+            beta: float = NONCONVEX_BETA, n_restarts: int = 8, seed: int = 42, save_results: bool = True) -> dict:
     """Solve the non-convex model from multiple initializations to capture local optima."""
     if data is None:
         data = load_model_data()
@@ -212,10 +170,7 @@ if __name__ == "__main__":
     print(
         f"Original Linear Cost: {output['original_cost']:.4f} | "
         f"Non-Convex Objective: {output['nonconvex_objective']:.4f} | "
-        f"Non-Convex Base Tariff Bill: {output['linear_tariff_bill']:.4f}"
-    )
+        f"Non-Convex Base Tariff Bill: {output['linear_tariff_bill']:.4f}")
     print(
         f"Local Optima Spread across {len(output['local_optima_found'])} starts: "
-        f"min={min(output['local_optima_found']):.4f}, max={max(output['local_optima_found']):.4f}"
-    )
-
+        f"min={min(output['local_optima_found']):.4f}, max={max(output['local_optima_found']):.4f}")
