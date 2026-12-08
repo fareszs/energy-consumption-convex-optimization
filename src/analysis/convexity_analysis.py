@@ -23,6 +23,7 @@ from src.models.nonconvex_model import (
 from src.models.restored_model import compute_pwl_segments, restored_objective
 
 
+# Check CVXPY DCP compliance (is_dcp()) for original, non-convex, and restored models.
 def verify_dcp_rules(data: EnergyModelData) -> dict:
     """Verify CVXPY Disciplined Convex Programming (DCP) compliance for all models."""
     n = len(data.hours)
@@ -67,6 +68,7 @@ def verify_dcp_rules(data: EnergyModelData) -> dict:
     }
 
 
+# Generate random feasible point pairs (x, y) and weights theta for numerical tests.
 def _sample_feasible_pairs(
     data: EnergyModelData,
     n_trials: int = 100,
@@ -92,6 +94,7 @@ def _sample_feasible_pairs(
     ]
 
 
+# Numerically verify that convex combinations of feasible points remain feasible.
 def check_feasible_region_convexity(
     data: EnergyModelData,
     pairs: list[tuple[np.ndarray, np.ndarray, float]] | None = None,
@@ -117,6 +120,7 @@ def check_feasible_region_convexity(
     }
 
 
+# Numerically test Jensen's inequality f(theta*x + (1-theta)*y) <= theta*f(x) + (1-theta)*f(y).
 def check_jensens_inequality(
     objective_fn: Callable[[np.ndarray], float],
     data: EnergyModelData,
@@ -146,6 +150,7 @@ def check_jensens_inequality(
     }
 
 
+# Compute the minimum eigenvalue of the tridiagonal Hessian for the non-convex model.
 def nonconvex_hessian_min_eigenvalue(
     x: np.ndarray,
     prices: np.ndarray,
@@ -160,6 +165,7 @@ def nonconvex_hessian_min_eigenvalue(
     return float(np.min(eigvals))
 
 
+# Run full analytical and numerical convexity audit across all three models.
 def run_convexity_analysis(data: EnergyModelData | None = None) -> dict:
     """Run feasibility, Jensen's inequality, DCP, and Hessian checks across all three models."""
     if data is None:

@@ -14,6 +14,7 @@ from src.models.mathematical_model import (
     load_model_data,
 )
 
+# Verify post-solve that x_opt satisfies min/max bounds and daily energy balance.
 def validate_solution(
     x_opt: np.ndarray,
     data: EnergyModelData,
@@ -40,6 +41,7 @@ def validate_solution(
         "all_valid": min_bound_ok and max_bound_ok and energy_balance_ok,
     }
 
+# Build and solve the original convex LP in CVXPY, then export results to CSV.
 def solve_convex_model(
     data: EnergyModelData | None = None,
     save_results: bool = True,

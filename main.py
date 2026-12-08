@@ -7,6 +7,7 @@ from src.models.nonconvex_model import solve_nonconvex_model
 from src.models.restored_model import solve_restored_model
 from src.visualization.plots import generate_all_plots
 
+# Main pipeline runner: loads data, solves all 3 models, runs convexity checks, and saves plots.
 def main() -> None:
     """Run all models, convexity analysis, and visualizations end-to-end."""
     data = load_model_data()

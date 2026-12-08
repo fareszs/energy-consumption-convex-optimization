@@ -23,6 +23,7 @@ from src.models.restored_model import PWL_BREAKPOINTS, restored_pwl_hourly_cost
 GRAPHS_DIR = RESULTS_DIR / "graphs"
 
 
+# Plot and save the 24-hour Time-of-Use electricity price bar chart by tier.
 def plot_price_profile(data: EnergyModelData, out_dir: Path = GRAPHS_DIR) -> Path:
     """Plot the 24-hour time-of-use electricity tariff colored by tier."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -66,6 +67,7 @@ def plot_price_profile(data: EnergyModelData, out_dir: Path = GRAPHS_DIR) -> Pat
     return out_path
 
 
+# Plot original vs. convex LP optimal load profiles and hourly cost comparison.
 def plot_original_model(
     data: EnergyModelData,
     convex_df: pd.DataFrame,
@@ -117,6 +119,7 @@ def plot_original_model(
     return out_path
 
 
+# Plot non-convex vs. convex LP load profiles and the concave cost curve.
 def plot_nonconvex_model(
     data: EnergyModelData,
     convex_df: pd.DataFrame,
@@ -168,6 +171,7 @@ def plot_nonconvex_model(
     return out_path
 
 
+# Plot load profiles and single-hour cost curves across all three models.
 def plot_restored_model(
     data: EnergyModelData,
     convex_df: pd.DataFrame,
@@ -238,6 +242,7 @@ def plot_restored_model(
     return out_path
 
 
+# Generate and save all four analytical plots from DataFrames or saved CSVs.
 def generate_all_plots(
     data: EnergyModelData | None = None,
     convex_df: pd.DataFrame | None = None,

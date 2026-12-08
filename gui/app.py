@@ -88,6 +88,7 @@ st.markdown(
 
 
 # ── CACHED DATA & BASELINE SOLVES ────────────────────────────────────────────
+# Load and cache processed historical, daily, and tariff datasets.
 @st.cache_data(show_spinner=False)
 def get_base_data():
     data = load_model_data()
@@ -97,6 +98,7 @@ def get_base_data():
     return data, historical, daily, prices_df
 
 
+# Solve and cache all three models and convexity checks for instant navigation.
 @st.cache_data(show_spinner=False)
 def get_default_solutions():
     data = load_model_data()
@@ -111,6 +113,7 @@ data, historical_df, daily_df, price_df = get_base_data()
 conv_res, nonconv_res, rest_res, analysis_res = get_default_solutions()
 
 
+# Render a styled section header banner with a Member badge.
 def banner(badge: str, title: str, subtitle: str) -> None:
     st.markdown(
         f"""

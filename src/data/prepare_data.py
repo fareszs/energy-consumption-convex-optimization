@@ -10,6 +10,7 @@ PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 
 PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
+# Load raw meter readings for Household 5 and sort timestamps chronologically.
 df = pd.read_csv(RAW_PATH)
 
 column = "DE_KN_residential5_grid_import"
@@ -27,6 +28,7 @@ data = data.rename(columns={
     column: "meter_reading_kwh"
 })
 
+# Compute hourly consumption via meter diffs and propagate interpolation flags across intervals.
 data["is_interpolated"] = (
     data["interpolated"]
     .fillna("")
@@ -39,11 +41,13 @@ data["consumption_kwh"] = data["meter_reading_kwh"].diff()
 
 data["interval_start_utc"] = data["utc_timestamp"].shift(1)
 
+# Compute hourly consumption via meter diffs and propagate interpolation flags across intervals.
 data["is_interpolated"] = (
     data["is_interpolated"]
     | data["is_interpolated"].shift(1, fill_value=False)
 )
 
+# Keep only valid 1-hour consecutive intervals with non-negative consumption, then save cleaned_data.csv.
 valid_interval = (
     (data["time_difference"] == pd.Timedelta(hours=1))
     & data["meter_reading_kwh"].notna()
@@ -71,6 +75,7 @@ cleaned.to_csv(
     index=False
 )
 
+# Convert UTC timestamps to Europe/Berlin local time and aggregate 24-hour mean/median profile.
 local_hours = (
     cleaned["utc_timestamp"]
     .dt.tz_convert("Europe/Berlin")

@@ -12,12 +12,14 @@ OUTPUT_PATH = PROJECT_ROOT / "results" / "graphs"
 OUTPUT_PATH.mkdir(parents=True, exist_ok=True)
 
 
+# Load processed 24-hour daily profile and full historical consumption CSVs.
 daily = pd.read_csv(DATA_PATH / "daily_consumption.csv")
 historical = pd.read_csv(DATA_PATH / "cleaned_data.csv")
 historical["utc_timestamp"] = pd.to_datetime(
     historical["utc_timestamp"],
     utc=True
 )
+# Plot and save the 24-hour average household consumption profile.
 plt.figure(figsize=(10, 5))
 
 plt.plot(
@@ -35,6 +37,7 @@ plt.grid(True)
 plt.savefig(OUTPUT_PATH / "consumption_profile.png")
 plt.show()
 
+# Plot and save the full multi-year historical hourly consumption time series.
 plt.figure(figsize=(12, 5))
 
 plt.plot(

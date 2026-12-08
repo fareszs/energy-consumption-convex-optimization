@@ -22,6 +22,7 @@ PWL_BREAKPOINTS = (0.30, 0.50)
 PWL_MULTIPLIERS = (1.00, 1.25, 1.60)
 
 
+# Compute slopes and intercepts for continuous convex increasing-block PWL segments.
 def compute_pwl_segments(
     prices: np.ndarray,
     breakpoints: tuple[float, ...] = PWL_BREAKPOINTS,
@@ -51,6 +52,7 @@ def compute_pwl_segments(
     return slopes, intercepts
 
 
+# Evaluate the hourly convex PWL cost as max_k(s_{t,k} * x_t + c_{t,k}).
 def restored_pwl_hourly_cost(
     x: np.ndarray,
     prices: np.ndarray,
@@ -63,11 +65,13 @@ def restored_pwl_hourly_cost(
     return np.max(segment_values, axis=1)
 
 
+# Sum hourly PWL costs to get the total restored convex objective.
 def restored_objective(x: np.ndarray, prices: np.ndarray) -> float:
     """Evaluate total restored convex PWL objective."""
     return float(restored_pwl_hourly_cost(x, prices).sum())
 
 
+# Formulate and solve the DCP-compliant restored PWL model in CVXPY.
 def solve_restored_model(
     data: EnergyModelData | None = None,
     save_results: bool = True,

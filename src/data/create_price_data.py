@@ -9,6 +9,7 @@ OUTPUT_PATH = PROJECT_ROOT / "data" / "processed" / "price_data.csv"
 
 OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
+# Build the 24-hour Time-of-Use (ToU) electricity price schedule (off_peak, mid_peak, peak).
 prices = []
 
 for hour in range(24):
@@ -39,6 +40,7 @@ for hour in range(24):
     })
 
 
+# Convert the tariff schedule to a DataFrame and export it to data/processed/price_data.csv.
 price_df = pd.DataFrame(prices)
 
 price_df.to_csv(OUTPUT_PATH, index=False)

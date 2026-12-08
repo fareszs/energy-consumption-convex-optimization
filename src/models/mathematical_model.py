@@ -20,6 +20,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = PROJECT_ROOT / "results"
 
 
+# Immutable container holding all 24-hour prices, bounds, and baseline energy data.
 @dataclass(frozen=True)
 class EnergyModelData:
     """Container for all parameters of the 24-hour household energy model."""
@@ -34,6 +35,7 @@ class EnergyModelData:
     original_cost: float
 
 
+# Load processed CSVs and compute P_min,t (10th pct), P_max (95th pct), and E_total.
 def load_model_data() -> EnergyModelData:
     """Load processed datasets and derive model bounds (P_min,t, P_max, E_total)."""
     historical = load_historical_data()
@@ -72,6 +74,7 @@ def load_model_data() -> EnergyModelData:
     )
 
 
+# Check necessary & sufficient feasibility: sum(P_min,t) <= E_total <= 24 * P_max.
 def check_feasibility(data: EnergyModelData) -> dict[str, float | bool]:
     """Verify sum(P_min,t) <= E_total <= T * P_max and P_min,t <= P_max."""
     sum_p_min = float(data.p_min.sum())
@@ -88,6 +91,7 @@ def check_feasibility(data: EnergyModelData) -> dict[str, float | bool]:
     }
 
 
+# Format optimization results into a standardized 24-row DataFrame for CSV/plots.
 def build_results_df(
     data: EnergyModelData,
     x_opt: np.ndarray,

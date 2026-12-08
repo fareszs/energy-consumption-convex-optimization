@@ -13,6 +13,7 @@ NONCONVEX_ALPHA = 0.25
 NONCONVEX_BETA = 0.08
 
 # this function calculates the objective function of every hour
+# Compute hourly non-convex cost terms (sqrt pricing, quadratic efficiency, bilinear coupling).
 def nonconvex_hourly_terms(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA) -> np.ndarray:
     x_safe = np.maximum(x, 1e-12)
     interaction = np.zeros_like(x_safe)
@@ -20,10 +21,12 @@ def nonconvex_hourly_terms(x: np.ndarray, prices: np.ndarray, alpha: float = NON
     return prices * np.sqrt(x_safe) - alpha * (x_safe**2) + interaction
 
 # calculating total objective function for all hours (its goal is to minimize that number)
+# Sum hourly non-convex terms to evaluate the total scalar objective.
 def nonconvex_objective(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA):
     return float(nonconvex_hourly_terms(x, prices, alpha=alpha, beta=beta).sum())
 
 # calculating the gradient
+# Compute exact analytical gradient of the non-convex objective for SLSQP.
 def nonconvex_gradient(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA) -> np.ndarray:
     x_safe = np.maximum(x, 1e-12)
     grad = 0.5 * prices / np.sqrt(x_safe) - 2.0 * alpha * x_safe
@@ -33,6 +36,7 @@ def nonconvex_gradient(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONV
     return grad
 
 # prepare initial electricity consumption values that satisfy our constraints before starting optimization
+# Project an arbitrary starting point onto the feasible box + sum(x)=E_total set.
 def _project_to_feasible_start(x_init: np.ndarray, p_min: np.ndarray, p_max: float, e_total: float) -> np.ndarray:
     x = np.clip(x_init, p_min, p_max)
     for _ in range(20):
@@ -54,6 +58,7 @@ def _project_to_feasible_start(x_init: np.ndarray, p_min: np.ndarray, p_max: flo
     return x
 
 # check whether the mathematical problem follows DCP (Disciplined Convex Programming) rules
+# Attempt CVXPY formulation to demonstrate Disciplined Convex Programming (DCP) rejection.
 def demonstrate_dcp_rejection(data: EnergyModelData, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA) -> dict[str, str | bool]:
     n = len(data.hours)
     x = cp.Variable(n)
@@ -75,6 +80,7 @@ def demonstrate_dcp_rejection(data: EnergyModelData, alpha: float = NONCONVEX_AL
     return {"cvxpy_installed": True, "is_dcp": is_dcp, "reason": reason}
 
 # its responsibility is to solve the complete optimization problem
+# Run multi-start SLSQP from feasible initializations to capture distinct local optima.
 def solve_nonconvex_model(data: EnergyModelData | None = None, alpha: float = NONCONVEX_ALPHA,
             beta: float = NONCONVEX_BETA, n_restarts: int = 8, seed: int = 42, save_results: bool = True) -> dict:
     if data is None:

@@ -11,6 +11,7 @@ HISTORICAL_FILE = PROCESSED_DIR / "cleaned_data.csv"
 DAILY_PROFILE_FILE = PROCESSED_DIR / "daily_consumption.csv"
 
 
+# Load the cleaned 30,803-row hourly consumption CSV and validate required columns.
 def load_historical_data():
     if not HISTORICAL_FILE.exists():
         raise FileNotFoundError(
@@ -38,6 +39,7 @@ def load_historical_data():
     return df
 
 
+# Load the 24-hour aggregated daily consumption profile (mean & median per hour).
 def load_daily_profile():
     if not DAILY_PROFILE_FILE.exists():
         raise FileNotFoundError(
@@ -65,6 +67,7 @@ def load_daily_profile():
 
     return df
 
+# Load the 24-hour Time-of-Use electricity tariff and validate prices and hour ordering.
 def load_price_data():
     price_file = PROCESSED_DIR / "price_data.csv"
 
