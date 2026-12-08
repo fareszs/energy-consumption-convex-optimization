@@ -9,37 +9,34 @@ if str(Path(__file__).resolve().parents[2]) not in sys.path:
 
 from src.models.mathematical_model import (RESULTS_DIR, EnergyModelData, build_results_df, check_feasibility, load_model_data)
 
-# Non-convexity parameters:
-# - alpha > 0 introduces a concave quadratic efficiency term (-alpha * x_t^2)
-# - beta > 0 introduces bilinear device interaction across consecutive hours (beta * x_t * x_{t+1})
 NONCONVEX_ALPHA = 0.25
 NONCONVEX_BETA = 0.08
 
-# calculate the cost contribution associated with each hour
+# this function calculates the objective function of every hour
 def nonconvex_hourly_terms(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA) -> np.ndarray:
     x_safe = np.maximum(x, 1e-12)
     interaction = np.zeros_like(x_safe)
     interaction[:-1] = beta * x_safe[:-1] * x_safe[1:]
     return prices * np.sqrt(x_safe) - alpha * (x_safe**2) + interaction
 
-# evaluate the non-convex objective: sum(p_t * sqrt(x_t) - alpha * x_t^2) + beta * sum(x_t * x_(t+1))
+# calculating total objective function for all hours (its goal is to minimize that number)
 def nonconvex_objective(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA):
     return float(nonconvex_hourly_terms(x, prices, alpha=alpha, beta=beta).sum())
 
-# exact analytical gradient of the non-convex objective for fast SLSQP convergence
+# calculating the gradient
 def nonconvex_gradient(x: np.ndarray, prices: np.ndarray, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA) -> np.ndarray:
     x_safe = np.maximum(x, 1e-12)
     grad = 0.5 * prices / np.sqrt(x_safe) - 2.0 * alpha * x_safe
+    # f(x) = beta(x_1 * x_2 + x_2 * x_3 + x_3 * x_4)
     grad[:-1] += beta * x_safe[1:]
     grad[1:] += beta * x_safe[:-1]
     return grad
 
-
+# prepare initial electricity consumption values that satisfy our constraints before starting optimization
 def _project_to_feasible_start(x_init: np.ndarray, p_min: np.ndarray, p_max: float, e_total: float) -> np.ndarray:
     x = np.clip(x_init, p_min, p_max)
-    # Iteratively adjust slack to match e_total within bounds
     for _ in range(20):
-        diff = e_total - x.sum()
+        diff = e_total - x.sum() # calculate how much energy is missing or how much excess energy exists
         if abs(diff) < 1e-9:
             break
         if diff > 0:
@@ -56,9 +53,8 @@ def _project_to_feasible_start(x_init: np.ndarray, p_min: np.ndarray, p_max: flo
             x = np.maximum(p_min, x + diff * (slack / total_slack))
     return x
 
-
+# check whether the mathematical problem follows DCP (Disciplined Convex Programming) rules
 def demonstrate_dcp_rejection(data: EnergyModelData, alpha: float = NONCONVEX_ALPHA, beta: float = NONCONVEX_BETA) -> dict[str, str | bool]:
-    """Attempt CVXPY formulation and report Disciplined Convex Programming (DCP) rejection."""
     n = len(data.hours)
     x = cp.Variable(n)
     try:
@@ -78,10 +74,9 @@ def demonstrate_dcp_rejection(data: EnergyModelData, alpha: float = NONCONVEX_AL
         reason = f"CVXPY raised {type(exc).__name__}: {exc}"
     return {"cvxpy_installed": True, "is_dcp": is_dcp, "reason": reason}
 
-
+# its responsibility is to solve the complete optimization problem
 def solve_nonconvex_model(data: EnergyModelData | None = None, alpha: float = NONCONVEX_ALPHA,
             beta: float = NONCONVEX_BETA, n_restarts: int = 8, seed: int = 42, save_results: bool = True) -> dict:
-    """Solve the non-convex model from multiple initializations to capture local optima."""
     if data is None:
         data = load_model_data()
 
@@ -98,10 +93,12 @@ def solve_nonconvex_model(data: EnergyModelData | None = None, alpha: float = NO
     }
 
     rng = np.random.default_rng(seed)
+    # preparing two initial solutions: based on original consumption. and based on equally distributing energy across all hours
     starts = [
         _project_to_feasible_start(data.original_consumption, data.p_min, data.p_max, data.e_total),
         _project_to_feasible_start(np.full(n, data.e_total / n), data.p_min, data.p_max, data.e_total),
     ]
+    # this is a non-convex problem
     for _ in range(max(0, n_restarts - 2)):
         rand_x = rng.uniform(data.p_min, data.p_max)
         starts.append(_project_to_feasible_start(rand_x, data.p_min, data.p_max, data.e_total))
