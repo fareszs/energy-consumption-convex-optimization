@@ -6,10 +6,6 @@ import matplotlib.pyplot as plt
 from scipy.spatial import ConvexHull
 
 
-# ==========================================
-# 1. FILE PATHS
-# ==========================================
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 DATA_FILE = PROJECT_ROOT / "data" / "processed" / "daily_consumption.csv"
@@ -19,10 +15,6 @@ OUTPUT_DIR = PROJECT_ROOT / "results" / "graphs"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# ==========================================
-# 2. LOAD DATASET
-# ==========================================
-
 df = pd.read_csv(DATA_FILE)
 
 print("Dataset columns:", df.columns.tolist())
@@ -30,19 +22,12 @@ print("Dataset columns:", df.columns.tolist())
 df = df.dropna(subset=["hour", "average_consumption_kwh"])
 df = df.sort_values("hour")
 
-# Each point represents:
-# (hour, average consumption)
 
 points = df[
     ["hour", "average_consumption_kwh"]
 ].to_numpy(dtype=float)
 
 print("Dataset shape:", points.shape)
-
-
-# ==========================================
-# 3. LOAD ELECTRICITY PRICES
-# ==========================================
 
 price_df = pd.read_csv(PRICE_FILE)
 
@@ -62,9 +47,6 @@ if len(points) != 24:
 print("\nPrices loaded successfully.")
 
 
-# ==========================================
-# 4. CONVEX HULL ANALYSIS
-# ==========================================
 
 hull = ConvexHull(points)
 
@@ -85,16 +67,16 @@ plt.scatter(
     label="Original Dataset"
 )
 
-# Extract convex hull boundary
+
 hull_points = points[hull.vertices]
 
-# Close the polygon
+
 hull_points = np.vstack([
     hull_points,
     hull_points[0]
 ])
 
-# Draw convex hull
+
 plt.plot(
     hull_points[:, 0],
     hull_points[:, 1],
@@ -127,22 +109,9 @@ plt.savefig(
 
 plt.show()
 
-
-# ==========================================
-# 5. OBJECTIVE FUNCTION
-# ==========================================
-
-# Original objective function:
-#
-# f(x) = sum(p[t] * x[t])
-#
-# Select two decision variables:
-# Hour 8 and Hour 20.
-
 hour_1 = 8
 hour_2 = 20
 
-# Average consumption profile
 mean_profile = (
     df["average_consumption_kwh"]
     .to_numpy(dtype=float)
@@ -163,26 +132,18 @@ x2 = np.linspace(
 
 X1, X2 = np.meshgrid(x1, x2)
 
-# Keep the remaining 22 variables fixed
-# at their average consumption values.
-
 constant_cost = sum(
     prices[t] * mean_profile[t]
     for t in range(24)
     if t not in [hour_1, hour_2]
 )
 
-# Calculate objective function
 Z = (
     constant_cost
     + prices[hour_1] * X1
     + prices[hour_2] * X2
 )
 
-
-# ==========================================
-# 6. PLOT OBJECTIVE FUNCTION
-# ==========================================
 
 fig = plt.figure(figsize=(11, 8))
 
@@ -220,9 +181,6 @@ plt.savefig(
 plt.show()
 
 
-# ==========================================
-# 7. FINAL RESULTS
-# ==========================================
 
 print("\n========== FINAL RESULTS ==========")
 
